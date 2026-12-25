@@ -1,0 +1,41 @@
+name: Publish zentao-mcp to npm
+
+on:
+  push:
+    tags:
+      - "zentao-mcp-v*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, build and test
+        run: |
+          pnpm typecheck
+          pnpm build
+          pnpm test
+
+      - name: Publish @strawberrysmilk/zentao-mcp
+        working-directory: mcp-servers/zentao
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
