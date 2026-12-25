@@ -1,0 +1,34 @@
+{
+  "name": "@strawberrysmilk/skills",
+  "version": "0.1.0",
+  "description": "团队共享 AI Agent Skills 安装与更新 CLI（含自研 Skills 与上游 Fan-s-Collective/skills 同步）",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StrawberrysMilk/team-agent-capabilities.git",
+    "directory": "skills"
+  },
+  "homepage": "https://github.com/StrawberrysMilk/team-agent-capabilities/tree/main/skills#readme",
+  "bugs": {
+    "url": "https://github.com/StrawberrysMilk/team-agent-capabilities/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "strawberrysmilk-skills": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "zentao-workflow",
+    "upstream"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test bin/cli.test.mjs"
+  }
+}

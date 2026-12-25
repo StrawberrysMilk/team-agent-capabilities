@@ -28,9 +28,9 @@ pnpm test
 
 各模块说明：
 
-- 禅道 MCP 服务：[mcp-servers/zentao/README.md](./mcp-servers/zentao/README.md)
+- 禅道 MCP 服务：[mcp-servers/zentao/README.md](./mcp-servers/zentao/README.md)（`npx -y @strawberrysmilk/zentao-mcp`）
 - 客户端接入模板：[configs/mcp-client-examples.md](./configs/mcp-client-examples.md)
-- 团队 Skills 规范：[skills/README.md](./skills/README.md)
+- 团队 Skills 与 CLI：[skills/README.md](./skills/README.md)（`npx -y @strawberrysmilk/skills list`）
 
 ## 安全约定
 
