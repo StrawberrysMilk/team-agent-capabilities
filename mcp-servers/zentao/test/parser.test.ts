@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { filterTasksByStatus, parseBugs, parseDetail, parseTasks, safeFileUrl } from "../src/parser.js";
+import {
+  extractAttachments,
+  filterTasksByStatus,
+  mapRestDetail,
+  parseBugs,
+  parseDetail,
+  parseTasks,
+  safeFileUrl,
+  stripRichHtml,
+} from "../src/parser.js";
 
 const BASE_URL = "http://zentao.example.com/zentao";
 
@@ -84,5 +93,91 @@ describe("parseDetail & safeFileUrl", () => {
     expect(safeFileUrl("/zentao/file-download-1.png?zentaosid=abc&foo=bar", BASE_URL)).toBe(
       "http://zentao.example.com/zentao/file-download-1.png?foo=bar"
     );
+  });
+});
+
+describe("extractAttachments & stripRichHtml & mapRestDetail", () => {
+  it("stripRichHtml 保留段落与换行", () => {
+    expect(stripRichHtml("<p>第一行</p><p>第二行<br />第三行</p>")).toBe("第一行\n第二行\n第三行");
+  });
+
+  it("extractAttachments 合并正文内嵌 file-read 与 files 数组并自动分类", () => {
+    const items = extractAttachments(
+      '<img src="/zentao/file-read-10.png" /><video src="/zentao/file-read-11.mp4"></video>',
+      [{ id: 10, title: "复现截图", extension: "png" }, { id: 12, title: "排查文档.pdf", extension: "pdf" }],
+      BASE_URL
+    );
+    expect(items).toEqual([
+      {
+        fileId: "10",
+        name: "复现截图.png",
+        ext: "png",
+        type: "image",
+        url: `${BASE_URL}/file-download-10.html`,
+      },
+      {
+        fileId: "11",
+        name: "视频-11.mp4",
+        ext: "mp4",
+        type: "video",
+        url: `${BASE_URL}/file-read-11.mp4`,
+      },
+      {
+        fileId: "12",
+        name: "排查文档.pdf",
+        ext: "pdf",
+        type: "file",
+        url: `${BASE_URL}/file-download-12.html`,
+      },
+    ]);
+  });
+
+  it("mapRestDetail 映射完整任务字段、历史附件与关联需求", () => {
+    const result = mapRestDetail(
+      {
+        id: 501,
+        name: "对接新导出接口",
+        status: "doing",
+        pri: 2,
+        assignedTo: { account: "dev", realname: "张三" },
+        estimate: 8,
+        consumed: 3,
+        left: 5,
+        deadline: "2026-12-30",
+        desc: "<p>按接口文档完成导出</p><img src='/zentao/file-read-99.png' />",
+        files: [{ id: 100, title: "接口说明", extension: "docx" }],
+        actions: [
+          {
+            id: 1,
+            actor: { realname: "李四" },
+            action: "commented",
+            comment: "<p>补充了字段映射</p>",
+            date: "2026-12-25 10:00:00",
+            files: [{ id: 101, title: "mapping", extension: "xlsx" }],
+          },
+        ],
+      },
+      "task",
+      BASE_URL,
+      {
+        id: 88,
+        title: "支持批量导出",
+        spec: "需要支持 Excel 导出",
+        verify: "导出数据与列表一致",
+        attachments: [],
+        url: `${BASE_URL}/story-view-88.html`,
+      }
+    );
+
+    expect(result.title).toBe("对接新导出接口");
+    expect(result.assignedTo).toBe("张三");
+    expect(result.description).toBe("按接口文档完成导出");
+    expect(result.images).toHaveLength(1);
+    expect(result.attachments).toHaveLength(2);
+    expect(result.history[0].actor).toBe("李四");
+    expect(result.history[0].attachments).toHaveLength(1);
+    expect(result.relatedStory?.id).toBe(88);
+    expect(result.relatedStory?.verify).toBe("导出数据与列表一致");
+    expect(result.text).toContain("关联需求 #88: 支持批量导出");
   });
 });

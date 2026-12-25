@@ -1,6 +1,6 @@
 {
   "name": "@strawberrysmilk/zentao-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "团队共享的禅道 22.7 开源版 MCP 服务（stdio 模式）",
   "license": "MIT",
   "type": "module",
