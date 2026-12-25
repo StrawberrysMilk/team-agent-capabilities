@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | `zentao_list_my_tasks` | 列出当前账号分配的任务（兼容中英文状态过滤） | `status?: "wait" \| "doing" \| "all"`（默认 `"all"`） |
 | `zentao_list_my_bugs` | 列出当前账号分配的 Bug | 无 |
-| `zentao_get_task` | 读取任务详情 | `task_id: number` |
-| `zentao_get_bug` | 读取 Bug 详情（描述、图片、附件链接、历史记录） | `bug_id: number` |
+| `zentao_get_task` | 读取任务完整详情（优先 REST API v1：标题、状态、工时、描述、附件/视频/图片、历史记录及关联需求 `relatedStory`，失败自动降级 HTML） | `task_id: number` |
+| `zentao_get_bug` | 读取 Bug 完整详情（优先 REST API v1：复现步骤、附件/视频/图片、历史记录及关联需求 `relatedStory`，失败自动降级 HTML） | `bug_id: number` |
 | `zentao_claim_task` | 领取任务并指派给当前账号 | `task_id: number` |
 | `zentao_start_task` | 开始任务（状态改为进行中） | `task_id: number` |
 | `zentao_update_task` | 更新任务名称、描述、状态、剩余/消耗工时等 | `task_id: number`, `status?`, `name?`, `desc?`, `left?`, `consumed?` |

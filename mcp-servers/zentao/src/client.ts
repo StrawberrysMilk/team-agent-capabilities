@@ -2,14 +2,18 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import type { ZentaoConfig } from "./config.js";
 import {
+  extractAttachments,
   filterTasksByStatus,
   htmlText,
+  mapRestDetail,
   parseBugs,
   parseDetail,
   parseTasks,
+  stripRichHtml,
   type TaskStatusFilter,
   type ZentaoBugItem,
   type ZentaoDetail,
+  type ZentaoRelatedStory,
   type ZentaoTaskItem,
 } from "./parser.js";
 
@@ -50,6 +54,8 @@ export class ZentaoClient {
   private readonly config: ZentaoConfig;
   private cookieJar = new Map<string, string>();
   private authenticated = false;
+  private restToken = "";
+  private restTokenExpiresAt = 0;
 
   constructor(config: ZentaoConfig) {
     this.config = config;
@@ -200,18 +206,188 @@ export class ZentaoClient {
     return text;
   }
 
+  private async getRestToken(force = false): Promise<string> {
+    if (this.config.apiToken) return this.config.apiToken;
+    if (this.restToken && !force && this.restTokenExpiresAt > Date.now()) {
+      return this.restToken;
+    }
+    const response = await fetch(`${this.config.baseUrl}/api.php/v1/tokens`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        account: this.config.account,
+        password: this.config.password,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
+    if (!response.ok || !data.token) {
+      throw new Error(data.error || `禅道 REST API 认证失败（HTTP ${response.status}）`);
+    }
+    this.restToken = data.token;
+    this.restTokenExpiresAt = Date.now() + 25 * 60 * 1000;
+    return data.token;
+  }
+
+  private async requestRestJson<T = Record<string, unknown>>(
+    endpoint: string,
+    init: RequestInit = {},
+    retried = false
+  ): Promise<T> {
+    const token = await this.getRestToken(retried);
+    const response = await fetch(`${this.config.baseUrl}/api.php/v1${endpoint}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Token: token,
+        ...(init.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (response.status === 401 && !retried && !this.config.apiToken) {
+      this.restToken = "";
+      this.restTokenExpiresAt = 0;
+      return this.requestRestJson<T>(endpoint, init, true);
+    }
+
+    const text = await response.text();
+    let parsed: unknown = {};
+    try {
+      parsed = text ? JSON.parse(text) : {};
+    } catch {
+      parsed = { raw: text };
+    }
+
+    if (!response.ok) {
+      const errMsg =
+        parsed && typeof parsed === "object" && "error" in parsed
+          ? String((parsed as { error: unknown }).error)
+          : `禅道 REST API 返回 HTTP ${response.status}`;
+      throw new Error(errMsg);
+    }
+
+    return parsed as T;
+  }
+
+  private async fetchRelatedStory(detail: Record<string, unknown>): Promise<ZentaoRelatedStory | null> {
+    const rawStoryField = detail.story;
+    const storyId =
+      typeof rawStoryField === "number" || typeof rawStoryField === "string"
+        ? String(rawStoryField).trim()
+        : rawStoryField && typeof rawStoryField === "object"
+          ? String((rawStoryField as Record<string, unknown>).id ?? "").trim()
+          : "";
+
+    if (!storyId || storyId === "0") return null;
+
+    try {
+      const storyDetail = await this.requestRestJson<Record<string, unknown>>(`/stories/${storyId}`);
+      if (String(storyDetail.id ?? "") === storyId) {
+        const specHtml = typeof storyDetail.spec === "string" ? storyDetail.spec : "";
+        const verifyHtml = typeof storyDetail.verify === "string" ? storyDetail.verify : "";
+        return {
+          id: Number(storyId),
+          title: String(storyDetail.title ?? detail.storyTitle ?? `软件需求 #${storyId}`),
+          spec: stripRichHtml(specHtml),
+          verify: stripRichHtml(verifyHtml) || undefined,
+          attachments: extractAttachments(`${specHtml}\n${verifyHtml}`, storyDetail.files, this.config.baseUrl),
+          url: `${this.config.baseUrl}/story-view-${storyId}.html`,
+        };
+      }
+    } catch {
+      // 独立拉取需求失败时，降级使用任务/Bug 详情自带的 story 字段
+    }
+
+    const fallbackSpecHtml = typeof detail.storySpec === "string" ? detail.storySpec : "";
+    if (detail.storyTitle || fallbackSpecHtml) {
+      return {
+        id: Number(storyId),
+        title: String(detail.storyTitle ?? `软件需求 #${storyId}`),
+        spec: stripRichHtml(fallbackSpecHtml),
+        attachments: extractAttachments(fallbackSpecHtml, detail.storyFiles, this.config.baseUrl),
+        url: `${this.config.baseUrl}/story-view-${storyId}.html`,
+      };
+    }
+
+    return null;
+  }
+
+  private async fetchMyWorkJson(path: string): Promise<Record<string, unknown>> {
+    const text = await this.requestTextWithRetry(path, {}, `读取 ${path} 失败`);
+    const json = JSON.parse(text) as { data?: unknown };
+    const parsed =
+      typeof json.data === "string"
+        ? (JSON.parse(json.data) as Record<string, unknown>)
+        : ((json.data ?? {}) as Record<string, unknown>);
+    if (parsed.loginExpired || parsed.title === "用户登录") {
+      this.authenticated = false;
+      this.cookieJar.clear();
+      throw new Error("禅道会话已过期");
+    }
+    return parsed;
+  }
+
+  private toRecordArray(raw: unknown): Array<Record<string, unknown>> {
+    if (Array.isArray(raw)) return raw as Array<Record<string, unknown>>;
+    if (raw && typeof raw === "object") {
+      return Object.values(raw as Record<string, Record<string, unknown>>);
+    }
+    return [];
+  }
+
   async listMyTasks(status: TaskStatusFilter = "all"): Promise<ZentaoTaskItem[]> {
-    const html = await this.requestTextWithRetry("/my-work-task-assignedTo.html", {}, "禅道任务列表读取失败");
-    return filterTasksByStatus(parseTasks(html, this.config.baseUrl), status);
+    try {
+      const data = await this.fetchMyWorkJson("/my-work-task-assignedTo.json");
+      const tasks = this.toRecordArray(data.tasks).map((task) => {
+        const id = Number(task.id);
+        const name = String(task.name ?? task.title ?? "");
+        return {
+          id,
+          name,
+          status: String(task.status ?? "未知"),
+          summary: name,
+          url: `${this.config.baseUrl}/task-view-${id}.html`,
+        };
+      });
+      return filterTasksByStatus(tasks, status);
+    } catch {
+      const html = await this.requestTextWithRetry("/my-work-task-assignedTo.html", {}, "禅道任务列表读取失败");
+      return filterTasksByStatus(parseTasks(html, this.config.baseUrl), status);
+    }
   }
 
   async listMyBugs(): Promise<ZentaoBugItem[]> {
-    const html = await this.requestTextWithRetry("/my-work-bug-assignedTo.html", {}, "禅道 Bug 列表读取失败");
-    return parseBugs(html, this.config.baseUrl);
+    try {
+      const data = await this.fetchMyWorkJson("/my-work-bug-assignedTo.json");
+      return this.toRecordArray(data.bugs).map((bug) => {
+        const id = Number(bug.id);
+        const title = String(bug.title ?? bug.name ?? "");
+        return {
+          id,
+          title,
+          status: String(bug.status ?? ""),
+          summary: title,
+          url: `${this.config.baseUrl}/bug-view-${id}.html`,
+        };
+      });
+    } catch {
+      const html = await this.requestTextWithRetry("/my-work-bug-assignedTo.html", {}, "禅道 Bug 列表读取失败");
+      return parseBugs(html, this.config.baseUrl);
+    }
   }
 
   async getTask(taskId: number): Promise<ZentaoDetail & { text: string; url: string }> {
     const id = Number(taskId);
+    try {
+      const detail = await this.requestRestJson<Record<string, unknown>>(`/tasks/${id}`);
+      if (String(detail.id ?? "") === String(id)) {
+        const relatedStory = await this.fetchRelatedStory(detail);
+        return mapRestDetail(detail, "task", this.config.baseUrl, relatedStory);
+      }
+    } catch (error) {
+      console.error(`[zentao-mcp] REST API 读取任务 #${id} 失败，降级为 HTML 解析: ${(error as Error).message}`);
+    }
     const html = await this.requestTextWithRetry(`/task-view-${id}.html`, {}, `读取任务 #${id} 失败`);
     return {
       ...parseDetail(html, "task", id, this.config.baseUrl),
@@ -222,6 +398,15 @@ export class ZentaoClient {
 
   async getBug(bugId: number): Promise<ZentaoDetail & { text: string; url: string }> {
     const id = Number(bugId);
+    try {
+      const detail = await this.requestRestJson<Record<string, unknown>>(`/bugs/${id}`);
+      if (String(detail.id ?? "") === String(id)) {
+        const relatedStory = await this.fetchRelatedStory(detail);
+        return mapRestDetail(detail, "bug", this.config.baseUrl, relatedStory);
+      }
+    } catch (error) {
+      console.error(`[zentao-mcp] REST API 读取 Bug #${id} 失败，降级为 HTML 解析: ${(error as Error).message}`);
+    }
     const html = await this.requestTextWithRetry(`/bug-view-${id}.html`, {}, `读取 Bug #${id} 失败`);
     return {
       ...parseDetail(html, "bug", id, this.config.baseUrl),

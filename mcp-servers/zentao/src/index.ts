@@ -11,7 +11,7 @@ const client = new ZentaoClient(config);
 function createServer(): McpServer {
   const server = new McpServer({
     name: "zentao-mcp",
-    version: "0.1.0",
+    version: "0.2.0",
   });
   registerZentaoTools(server, client);
   return server;

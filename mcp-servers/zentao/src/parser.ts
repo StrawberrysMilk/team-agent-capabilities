@@ -26,21 +26,220 @@ export interface ZentaoAttachment {
   url: string;
 }
 
+export type AttachmentType = "image" | "video" | "file";
+
+export interface ZentaoAttachmentItem {
+  fileId: string;
+  name: string;
+  ext: string;
+  type: AttachmentType;
+  url: string;
+}
+
 export interface ZentaoHistoryItem {
   id: number | string;
+  actor?: string;
   action: string;
   content: string;
   comment: string;
   changes: string;
+  createdAt?: string;
+  attachments?: ZentaoAttachmentItem[];
+}
+
+export interface ZentaoRelatedStory {
+  id: number;
+  title: string;
+  spec: string;
+  verify?: string;
+  attachments: ZentaoAttachmentItem[];
+  url: string;
 }
 
 export interface ZentaoDetail {
   id: number;
   type: "task" | "bug";
+  title?: string;
+  status?: string;
+  priority?: number;
+  assignedTo?: string | null;
+  estimate?: number;
+  consumed?: number;
+  left?: number;
+  deadline?: string;
   description: string;
   images: ZentaoImage[];
-  attachments: ZentaoAttachment[];
+  attachments: Array<ZentaoAttachment | ZentaoAttachmentItem>;
   history: ZentaoHistoryItem[];
+  relatedStory?: ZentaoRelatedStory | null;
+}
+
+const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg"]);
+const VIDEO_EXTS = new Set(["mp4", "webm", "mov", "ogg", "m4v", "avi", "mkv"]);
+
+function classifyExt(ext: string): AttachmentType {
+  const lower = ext.toLowerCase().replace(/^\./, "");
+  if (IMAGE_EXTS.has(lower)) return "image";
+  if (VIDEO_EXTS.has(lower)) return "video";
+  return "file";
+}
+
+/**
+ * 将禅道富文本 HTML 转为可读纯文本，保留段落与列表换行。
+ */
+export function stripRichHtml(html: string): string {
+  if (!html) return "";
+  return decodeEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;/g, " ")
+  )
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function extractPerson(val: unknown): string | null {
+  if (!val) return null;
+  if (typeof val === "string") return val.trim() || null;
+  if (typeof val === "object") {
+    const obj = val as Record<string, unknown>;
+    if (typeof obj.realname === "string" && obj.realname.trim()) return obj.realname.trim();
+    if (typeof obj.account === "string" && obj.account.trim()) return obj.account.trim();
+  }
+  return null;
+}
+
+/**
+ * 双来源提取附件：正文中内嵌的 file-read-{id}.{ext} 以及接口返回的 files 数组。
+ */
+export function extractAttachments(rawHtml: string, rawFiles: unknown, baseUrl: string): ZentaoAttachmentItem[] {
+  const map = new Map<string, ZentaoAttachmentItem>();
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+
+  const regex = /file-read-(\d+)\.([a-zA-Z0-9]+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(rawHtml)) !== null) {
+    const fileId = match[1];
+    const ext = match[2].toLowerCase();
+    if (!map.has(fileId)) {
+      const type = classifyExt(ext);
+      map.set(fileId, {
+        fileId,
+        name: `${type === "image" ? "截图" : type === "video" ? "视频" : "附件"}-${fileId}.${ext}`,
+        ext,
+        type,
+        url: `${normalizedBase}/file-read-${fileId}.${ext}`,
+      });
+    }
+  }
+
+  const fileList = Array.isArray(rawFiles)
+    ? rawFiles
+    : rawFiles && typeof rawFiles === "object"
+      ? Object.values(rawFiles as Record<string, unknown>)
+      : [];
+
+  for (const item of fileList) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const fileId = String(obj.id ?? "").trim();
+    if (!fileId) continue;
+    const ext = String(obj.extension ?? "").toLowerCase() || "bin";
+    const title = String(obj.title ?? `附件-${fileId}.${ext}`);
+    const type = classifyExt(ext);
+    map.set(fileId, {
+      fileId,
+      name: title.includes(".") ? title : `${title}.${ext}`,
+      ext,
+      type,
+      url: `${normalizedBase}/file-download-${fileId}.html`,
+    });
+  }
+
+  return Array.from(map.values());
+}
+
+/**
+ * 将禅道 22.7 REST API v1 返回的详情 JSON 映射为完整结构化详情。
+ */
+export function mapRestDetail(
+  detail: Record<string, unknown>,
+  type: "task" | "bug",
+  baseUrl: string,
+  relatedStory: ZentaoRelatedStory | null = null
+): ZentaoDetail & { text: string; url: string } {
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  const id = Number(detail.id);
+  const rawHtml = String((type === "bug" ? detail.steps : detail.desc) ?? "");
+  const description = stripRichHtml(rawHtml);
+  const attachments = extractAttachments(rawHtml, detail.files, normalizedBase);
+  const images = attachments
+    .filter((item) => item.type === "image")
+    .map((item) => ({ url: item.url, alt: item.name }));
+
+  const actionsRaw = Array.isArray(detail.actions) ? (detail.actions as Array<Record<string, unknown>>) : [];
+  const history: ZentaoHistoryItem[] = actionsRaw.map((action, index) => {
+    const commentHtml =
+      typeof action.comment === "string" && action.comment
+        ? action.comment
+        : typeof action.extra === "string"
+          ? action.extra
+          : "";
+    const comment = stripRichHtml(commentHtml);
+    return {
+      id: (action.id as number | string | undefined) ?? `act-${index}`,
+      actor: extractPerson(action.actor) ?? undefined,
+      action: String(action.action ?? "记录"),
+      content: comment,
+      comment,
+      changes: stripRichHtml(typeof action.history === "string" ? action.history : ""),
+      createdAt: typeof action.date === "string" ? action.date : undefined,
+      attachments: extractAttachments(commentHtml, action.files, normalizedBase),
+    };
+  });
+
+  const title = String(detail.name ?? detail.title ?? `#${id}`);
+  const status = typeof detail.status === "string" ? detail.status : undefined;
+  const priority = detail.pri !== undefined ? Number(detail.pri) || undefined : undefined;
+  const assignedTo = extractPerson(detail.assignedTo);
+  const estimate = detail.estimate !== undefined ? Number(detail.estimate) : undefined;
+  const consumed = detail.consumed !== undefined ? Number(detail.consumed) : undefined;
+  const left = detail.left !== undefined ? Number(detail.left) : undefined;
+  const deadline = typeof detail.deadline === "string" && detail.deadline ? detail.deadline : undefined;
+
+  const summaryParts = [
+    `${type === "bug" ? "Bug" : "任务"} #${id}: ${title}`,
+    status ? `状态: ${status}` : "",
+    assignedTo ? `指派给: ${assignedTo}` : "",
+    description ? `\n描述:\n${description}` : "",
+    relatedStory ? `\n关联需求 #${relatedStory.id}: ${relatedStory.title}\n${relatedStory.spec}` : "",
+  ].filter(Boolean);
+
+  return {
+    id,
+    type,
+    title,
+    status,
+    priority,
+    assignedTo,
+    estimate,
+    consumed,
+    left,
+    deadline,
+    description,
+    images,
+    attachments,
+    history,
+    relatedStory,
+    text: summaryParts.join("\n"),
+    url: `${normalizedBase}/${type}-view-${id}.html`,
+  };
 }
 
 export function decodeEntities(value: string): string {
