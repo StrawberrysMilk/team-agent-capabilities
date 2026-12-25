@@ -1,0 +1,4 @@
+interface:
+  display_name: PR Feature Comment
+  short_description: Draft bilingual user-facing PR comments
+  default_prompt: "Use $pr-feature-comment to explain a pull request's feature intent and user-facing workflow, then prepare a bilingual comment for confirmation."

@@ -1,0 +1,4 @@
+interface:
+  display_name: Create Markdown Rule Docs
+  short_description: Document Markdown ESLint rules consistently
+  default_prompt: Use $create-markdown-rule-docs to write or update a Markdown ESLint rule reference doc.

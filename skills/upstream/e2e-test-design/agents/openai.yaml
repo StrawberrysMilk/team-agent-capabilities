@@ -1,0 +1,4 @@
+interface:
+  display_name: E2E Test Design
+  short_description: Write acceptance cases and design risk-based E2E tests
+  default_prompt: 用 $e2e-test-design 根据本次业务变化设计可独立执行的验收用例，核对操作、通过标准和重复场景，并说明哪些路径需要 E2E 验证。

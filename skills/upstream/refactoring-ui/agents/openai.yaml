@@ -1,0 +1,4 @@
+interface:
+  display_name: Refactoring UI
+  short_description: Design and review UI with 20 practical principles
+  default_prompt: 'Use $refactoring-ui to improve this interface and verify its hierarchy, spacing, typography, color, and empty states.'
