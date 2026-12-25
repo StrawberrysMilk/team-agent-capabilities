@@ -1,0 +1,5 @@
+packages:
+  - "mcp-servers/*"
+
+allowBuilds:
+  esbuild: true

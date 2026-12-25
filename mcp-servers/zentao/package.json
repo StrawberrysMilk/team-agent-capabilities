@@ -1,0 +1,46 @@
+{
+  "name": "@strawberrysmilk/zentao-mcp",
+  "version": "0.1.0",
+  "description": "团队共享的禅道 22.7 开源版 MCP 服务（stdio 模式）",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StrawberrysMilk/team-agent-capabilities.git",
+    "directory": "mcp-servers/zentao"
+  },
+  "homepage": "https://github.com/StrawberrysMilk/team-agent-capabilities/tree/main/mcp-servers/zentao#readme",
+  "bugs": {
+    "url": "https://github.com/StrawberrysMilk/team-agent-capabilities/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "zentao-mcp": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    ".env.example"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node ./dist/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}
