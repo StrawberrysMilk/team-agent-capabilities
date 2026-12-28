@@ -1,0 +1,68 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="24" height="24" fill="#EEEEEE"/>
+<g id="ICON Grid 24">
+<g id="24 px Review Grid" clip-path="url(#clip0_1_11)">
+<g id="Canvas Clip">
+<mask id="mask0_1_11" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+<g id="Clipping Base">
+<path id="Clip Bounds &#194;&#183; 24 &#195;&#151; 24" d="M24 0H0V24H24V0Z" fill="white"/>
+</g>
+</mask>
+<g mask="url(#mask0_1_11)">
+<g id="Guides and Safe Area">
+<path id="Canvas Background &#194;&#183; 24 &#195;&#151; 24" d="M24 0H0V24H24V0Z" fill="white"/>
+<g id="Safe Margins &#194;&#183; 2 px">
+<path id="Left Safe Margin &#194;&#183; 2 px" opacity="0.1" d="M2 0.0100098H0V24.01H2V0.0100098Z" fill="#FF0000"/>
+<path id="Bottom Safe Margin &#194;&#183; 2 px" opacity="0.1" d="M0 22V24H24V22H0Z" fill="#FF0000"/>
+<path id="Top Safe Margin &#194;&#183; 2 px" opacity="0.1" d="M0 0V2H24V0H0Z" fill="#FF0000"/>
+<path id="Right Safe Margin &#194;&#183; 2 px" opacity="0.1" d="M24 0.0100098H22V24.01H24V0.0100098Z" fill="#FF0000"/>
+</g>
+<path id="Canvas Boundary &#194;&#183; 24 &#195;&#151; 24" d="M0 0.0100098H24V24.01H0V0.0100098Z" stroke-width="0.05" stroke-miterlimit="10" stroke="#333333"/>
+<g id="Shape Keylines">
+<g id="Square Keyline &#194;&#183; 18 &#195;&#151; 18">
+<path id="Square &#194;&#183; Inset Outline" d="M3.02502 3.025H20.975V20.975H3.02502V3.025Z" stroke-width="0.05" stroke="#2CB077"/>
+<path id="Square &#194;&#183; Reference Outline" d="M3 3.01001H21V21.01H3V3.01001Z" stroke-width="0.05" stroke-miterlimit="10" stroke="#2CB077"/>
+</g>
+<g id="Portrait Keyline &#194;&#183; 16 &#195;&#151; 20">
+<path id="Portrait Rectangle &#194;&#183; Inset Outline" d="M4.02502 2.025H19.975V21.975H4.02502V2.025Z" stroke-width="0.05" stroke="#B02CA5"/>
+<path id="Portrait Rectangle &#194;&#183; Reference Outline" d="M19.99 2.01001V22.01H3.98999V2.01001H19.99Z" stroke-width="0.05" stroke-miterlimit="10" stroke="#B02CA5"/>
+</g>
+<g id="Landscape Keyline &#194;&#183; 20 &#195;&#151; 16">
+<path id="Landscape Rectangle &#194;&#183; Inset Outline" d="M2.02502 4.025H21.975V19.975H2.02502V4.025Z" stroke-width="0.05" stroke="#B02CA5"/>
+<path id="Landscape Rectangle &#194;&#183; Reference Outline" d="M2 4.01001H22V20.01H2V4.01001Z" stroke-width="0.05" stroke-miterlimit="10" stroke="#B02CA5"/>
+</g>
+<g id="Circle Keyline &#194;&#183; &#226;&#140;&#128;20">
+<path id="Circle &#194;&#183; Inset Outline" d="M21.975 12C21.975 17.509 17.5091 21.975 12 21.975C6.49098 21.975 2.02502 17.509 2.02502 12C2.02502 6.49096 6.49098 2.025 12 2.025C17.5091 2.025 21.975 6.49096 21.975 12Z" stroke-width="0.05" stroke="#BF1A1A"/>
+<path id="Circle &#194;&#183; Reference Outline" d="M22 12.01C22 17.5329 17.5228 22.01 12 22.01C6.47715 22.01 2 17.5329 2 12.01C2 6.48716 6.47715 2.01001 12 2.01001C17.5228 2.01001 22 6.48716 22 12.01Z" stroke-width="0.05" stroke-miterlimit="10" stroke="#BF1A1A"/>
+</g>
+</g>
+<g id="Thirds &#194;&#183; 8 / 16">
+<path id="Vertical Third &#194;&#183; x = 8" d="M8 2V22" stroke-width="0.05" stroke-linecap="round" stroke="#B0612C"/>
+<path id="Vertical Third &#194;&#183; x = 16" d="M16 2V22" stroke-width="0.05" stroke-linecap="round" stroke="#B0612C"/>
+<path id="Horizontal Third &#194;&#183; y = 8" d="M2 8H22" stroke-width="0.05" stroke-linecap="round" stroke="#B0612C"/>
+<path id="Horizontal Third &#194;&#183; y = 16" d="M2 16H22" stroke-width="0.05" stroke-linecap="round" stroke="#B0612C"/>
+<path id="Vertical Third &#194;&#183; x = 16 &#194;&#183; Secondary Line" d="M16 22.01V2.01001" stroke-width="0.05" stroke-miterlimit="10" stroke="#B0612C"/>
+<path id="Horizontal Third &#194;&#183; y = 8 &#194;&#183; Secondary Line" d="M21.99 8L1.98999 8.01" stroke-width="0.05" stroke-miterlimit="10" stroke="#B0612C"/>
+</g>
+<g id="Center Axes &#194;&#183; 12">
+<path id="Vertical Center &#194;&#183; x = 12" d="M12 2V22" stroke-width="0.05" stroke-linecap="round" stroke="#2C4DB0"/>
+<path id="Horizontal Center &#194;&#183; y = 12" d="M2 12H22" stroke-width="0.05" stroke-linecap="round" stroke="#2C4DB0"/>
+<path id="Vertical Center &#194;&#183; Secondary Line" d="M12 22.01V2.01001" stroke-width="0.05" stroke-miterlimit="10" stroke="#2C4DB0"/>
+<path id="Horizontal Center &#194;&#183; Secondary Line" d="M22 12L2 12.01" stroke-width="0.05" stroke-miterlimit="10" stroke="#2C4DB0"/>
+</g>
+<g id="Diagonals">
+<path id="Cross Diagonals" d="M3 3L21 21M21 3L3 21" stroke-width="0.05" stroke-linecap="round" stroke="#2C4DB0"/>
+<path id="Diagonal &#194;&#183; Bottom Left to Top Right" d="M3 21.01L21 3.01001" stroke-width="0.05" stroke-miterlimit="10" stroke="#2C4DB0"/>
+<path id="Diagonal &#194;&#183; Top Left to Bottom Right" d="M21 21.01L3 3.01001" stroke-width="0.05" stroke-miterlimit="10" stroke="#2C4DB0"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_1_11">
+<rect width="24" height="24" fill="white"/>
+</clipPath>
+</defs>
+</svg>
